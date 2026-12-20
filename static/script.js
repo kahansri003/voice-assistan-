@@ -82,10 +82,37 @@ async function run(request) {
   }
 }
 
+function listenInBrowser() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setState("idle", "Voice recognition is not supported in this browser");
+    replyEl.textContent = "Use Chrome or Edge, or type your command below.";
+    return;
+  }
+
+  const recognition = new SpeechRecognition();
+  recognition.lang = "en-IN";
+  recognition.interimResults = false;
+  recognition.continuous = false;
+  recognition.onresult = (event) => {
+    const text = event.results[0][0].transcript;
+    heardEl.textContent = "\u201C" + text + "\u201D";
+    setState("thinking");
+    run(() => post("/api/command", { text }));
+  };
+  recognition.onerror = (event) => {
+    setState("idle", event.error === "not-allowed" ? "Microphone permission denied" : "Could not hear you");
+  };
+  recognition.onend = () => {
+    if (orb.dataset.state === "listening") setState("idle");
+  };
+  recognition.start();
+}
+
 orb.addEventListener("click", () => {
   if (busy || orb.disabled) return;
   setState("listening");
-  run(() => post("/api/listen"));
+  listenInBrowser();
 });
 
 form.addEventListener("submit", (event) => {

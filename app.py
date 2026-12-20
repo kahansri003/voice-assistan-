@@ -5,6 +5,7 @@ Run: python app.py
 Open: http://127.0.0.1:5000
 """
 
+import os
 import threading
 
 from flask import Flask, jsonify, render_template, request
@@ -58,4 +59,9 @@ def api_command():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False, threaded=False)
+    app.run(
+        host="0.0.0.0",
+        port=int(os.environ.get("PORT", "5000")),
+        debug=False,
+        threaded=False,
+    )

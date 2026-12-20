@@ -1,7 +1,4 @@
-SpeechRecognition
-pyttsx3
+Flask
+gunicorn
 wikipedia
 pyjokes
-pyautogui
-pyaudio
-flask

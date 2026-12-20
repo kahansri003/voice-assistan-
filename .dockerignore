@@ -1,0 +1,9 @@
+.git
+.gitignore
+.vscode
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+notes.txt
+screenshot_*.png

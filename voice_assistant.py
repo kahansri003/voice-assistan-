@@ -28,8 +28,15 @@ import subprocess
 import sys
 import webbrowser
 
-import pyttsx3
-import speech_recognition as sr
+try:
+    import pyttsx3
+except (ImportError, OSError, RuntimeError):
+    pyttsx3 = None
+
+try:
+    import speech_recognition as sr
+except (ImportError, OSError):
+    sr = None
 
 try:
     import wikipedia
@@ -43,7 +50,8 @@ except ImportError:
 
 try:
     import pyautogui
-except ImportError:
+except (ImportError, KeyError, OSError):
+    # Desktop automation may be unavailable in headless environments such as Docker.
     pyautogui = None
 
 
@@ -53,37 +61,49 @@ SYSTEM = platform.system()  # "Windows", "Darwin" (macOS), or "Linux"
 # ----------------------------------------------------------------------------
 # Text-to-speech
 # ----------------------------------------------------------------------------
-engine = pyttsx3.init()
-engine.setProperty("rate", 175)  # speaking speed
-
-voices = engine.getProperty("voices")
-if voices:
-    engine.setProperty("voice", voices[0].id)  # try voices[1].id for another voice
+try:
+    engine = pyttsx3.init() if pyttsx3 is not None else None
+    if engine is not None:
+        engine.setProperty("rate", 175)
+        voices = engine.getProperty("voices")
+        if voices:
+            engine.setProperty("voice", voices[0].id)
+except (OSError, RuntimeError, ValueError):
+    engine = None
 
 
 def speak(text: str) -> None:
     """Speak and print the given text."""
     print(f"{ASSISTANT_NAME}: {text}")
-    engine.say(text)
-    engine.runAndWait()
+    if engine is not None:
+        engine.say(text)
+        engine.runAndWait()
 
 
 # ----------------------------------------------------------------------------
 # Speech-to-text
 # ----------------------------------------------------------------------------
-recognizer = sr.Recognizer()
-recognizer.pause_threshold = 0.8
+recognizer = sr.Recognizer() if sr is not None else None
+if recognizer is not None:
+    recognizer.pause_threshold = 0.8
 
 
 def listen() -> str:
     """Listen from the microphone and return recognized text in lowercase."""
-    with sr.Microphone() as source:
-        print("Listening...")
-        recognizer.adjust_for_ambient_noise(source, duration=0.5)
-        try:
-            audio = recognizer.listen(source, timeout=6, phrase_time_limit=8)
-        except sr.WaitTimeoutError:
-            return ""
+    if sr is None or recognizer is None:
+        speak("Server microphone access is unavailable. Please use your browser microphone or type a command.")
+        return ""
+    try:
+        with sr.Microphone() as source:
+            print("Listening...")
+            recognizer.adjust_for_ambient_noise(source, duration=0.5)
+            try:
+                audio = recognizer.listen(source, timeout=6, phrase_time_limit=8)
+            except sr.WaitTimeoutError:
+                return ""
+    except (OSError, AttributeError):
+        speak("Server microphone access is unavailable. Please use your browser microphone or type a command.")
+        return ""
 
     try:
         print("Recognizing...")
